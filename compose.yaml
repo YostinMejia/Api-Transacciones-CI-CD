@@ -1,0 +1,42 @@
+services:
+  api:
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./src
+          target: /app/src
+        - action: sync+restart
+          path: ./pom.xml
+          target: /app/pom.xml
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/bank
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: 1234
+    ports:
+      - "8080:8080"
+    depends_on:
+        db:
+          condition: service_healthy
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234
+      POSTGRES_DB: bank
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD","pg_isready","-U","postgres", "-d", "bank"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - bank-postgres:/var/lib/postgresql/data
+
+volumes:
+  bank-postgres:
